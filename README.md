@@ -5,4 +5,4 @@ It includes my write-ups, labs and logs.
 I hope to learn more and include everything I learned here.
 
 
-Stay Sharp, Stay Curious, Stay Kind ~
+Stay Curious, Stay Sharp, Stay Kind ~
