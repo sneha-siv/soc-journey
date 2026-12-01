@@ -1,0 +1,215 @@
+# Linux Cheat Sheet for SOC Work
+
+My personal reference of Linux commands, built while learning on TryHackMe and OverTheWire. Each section has the command, what it does, and an example.
+
+> Tip: use `man <command>` or `<command> --help` to see every option for any command.
+
+---
+
+## 1. Navigation
+
+| Command | What it does | Example |
+|---|---|---|
+| `pwd` | Shows the current directory (where am I?) | `pwd` |
+| `whoami` | Shows the current logged-in user | `whoami` |
+| `ls` | Lists directory contents | `ls /etc` |
+| `cd` | Changes directory | `cd /etc` |
+
+**Useful `ls` options**
+- `ls -l` : long format (permissions, owner, size, date)
+- `ls -a` : include hidden files
+- `ls -t` : sort by last modified time (newest first)
+- `ls -r` : reverse the order
+- `ls -rtl` : oldest first, long format
+
+**Useful `cd` shortcuts**
+- `cd -` : go back to the previous directory
+- `cd ..` : go up one level
+- `cd ~` : go to your home directory
+
+**Key directories**
+- `/` : the root of the whole file system; every other directory sits under it
+- `/root` : the home directory of the root (administrator) user, which has unrestricted privileges
+- `/etc` : configuration files
+- `/var/log` : system and application logs (very important for SOC work)
+
+---
+
+## 2. Working with Files and Directories
+
+| Command | What it does | Example |
+|---|---|---|
+| `mkdir` | Makes a directory | `mkdir test` |
+| `touch` | Creates an empty file | `touch test.txt` |
+| `cp` | Copies files or directories | `cp test.txt /home/user/Desktop` |
+| `mv` | Moves (or renames) a file | `mv old.txt new.txt` |
+| `rm` | Removes a file | `rm test.txt` |
+| `rmdir` | Removes an empty directory | `rmdir stars` |
+| `file` | Tells you what kind of data a file holds | `file test.txt` |
+
+**`cp` options**
+- `-r` : copy directories and their contents
+- `-i` : ask before overwriting
+
+**`rm` options**
+- `rm -r folder` : remove a directory and everything inside it
+- `rm -rf folder` : same, but never asks. **There is no undo, so be careful.**
+
+**Wildcard `*`** means "everything that matches", so one command can act on many files, e.g. `rm *.log`.
+
+**Special filenames**
+- A file called `-` : open it with `cat ./-`
+- `./` points to the current folder and fixes problems with names that start with a dash
+- Names with spaces: wrap them in quotes, e.g. `cat "my file.txt"`
+
+---
+
+## 3. Reading Files
+
+| Command | What it does | Example |
+|---|---|---|
+| `cat <file>` | Prints a whole file | `cat sample.txt` |
+| `head <file>` | Shows the first 10 lines | `head -n 5 sample.txt` |
+| `tail <file>` | Shows the last 10 lines | `tail -n 5 sample.txt` |
+| `nl <file>` | Prints a file with numbered lines | `nl sample.txt` |
+
+To read a file in another directory, give its path: `cat /home/user/sample.txt`
+
+---
+
+## 4. Output, Redirection and Pipes
+
+`echo` only **prints** text. The operators below decide where output goes.
+
+| Operator | What it does | Example |
+|---|---|---|
+| `echo` | Prints text to the screen | `echo "hello world"` |
+| `>` | Sends output to a file. Creates the file if it doesn't exist, **overwrites** it if it does | `echo "tryhackme" > thm` |
+| `>>` | Adds output to the **bottom** of a file, keeping what's already there | `echo "more" >> thm` |
+| `\|` (pipe) | Sends the output of one **command** into another command | `ps aux \| grep ssh` |
+| `&` | Runs a command in the background, so you get your terminal back | `sleep 60 &` |
+| `&&` | Runs the second command **only if the first one succeeds** | `mkdir test && cd test` |
+| `2>/dev/null` | Hides error messages (like "Permission denied") | `find / -name x 2>/dev/null` |
+
+**Remember:** `>` and `>>` send output to a **file**; `|` sends output to another **command**.
+
+**Creating files with `cat`**
+- `cat > file` : type content, then press `Ctrl+D` to save (overwrites)
+- `cat >> file` : add more content to an existing file
+
+---
+
+## 5. Searching
+
+### grep : search for text
+`grep` prints the lines that contain a pattern. It only filters; it doesn't change the file.
+
+```
+grep "failed" access.log          # lines containing "failed"
+grep -i "failed" access.log       # ignore upper/lower case
+grep -n "failed" access.log       # show line numbers
+grep -c "failed" access.log       # count matching lines
+grep -v "failed" access.log       # lines that do NOT match
+grep -r "password" /etc           # search inside all files in a folder
+grep "failed" access.log > failed.txt   # save matches to a file
+```
+
+`grep` can also read from a pipe: `ps aux | grep ssh` filters the process list.
+
+### find : search for files and directories
+```
+find / -type f -name notes.txt
+```
+- `/` : where to start searching (`.` means the current folder)
+- `-type f` : regular files only
+- `-name` : match the file name
+
+**File types for `-type`:** `f` regular file, `d` directory, `l` symbolic link, `b` block device, `c` character device, `p` named pipe, `s` socket
+
+**Searching by size and properties**
+```
+find . -type f -size 1033c ! -executable
+```
+- `-size 1033c` : exactly 1033 bytes
+- `!` : means "not", so `! -executable` keeps files that are not executable
+- `-readable` : only files you can read
+- Several tests together: **all** must be true for a file to match
+
+**`-size` units:** `c` bytes, `k` kilobytes, `M` megabytes, `G` gigabytes. Without a letter, `find` counts in 512-byte blocks, so `-size 1033` alone gives the wrong result.
+
+### Other locators
+- `locate <name>` : fast search of a file-name database (the database may be out of date until you run `sudo updatedb`)
+- `which <command>` : shows the exact path of a command
+- `whereis <command>` : shows the binary, source and manual locations
+
+---
+
+## 6. Editing Text with sed
+
+```
+sed s/this/that/g sample.txt        # preview only: file is NOT changed
+sed -i s/this/that/g sample.txt     # -i saves the changes to the file
+```
+- `s` : substitute
+- `this` : the text to search for
+- `that` : the replacement
+- `g` : replace **every** match on a line, not just the first
+
+---
+
+## 7. Permissions
+
+- `ls -l` shows permissions. An `x` in the permission string means the file is executable.
+- `file <name>` tells you whether a file is plain text or something else.
+
+---
+
+## 8. Processes
+
+```
+ps aux | grep <name>
+```
+- `ps` : process status
+- `aux` : show all processes in a detailed, readable format
+- `| grep <name>` : filter the list down to one program
+
+---
+
+## 9. Packages
+
+`apt` and `apt-get` do mostly the same thing; `apt` is the newer, friendlier version. Most of these need `sudo`.
+
+| Command | What it does |
+|---|---|
+| `apt update` | Refreshes the list of available packages (does **not** upgrade anything) |
+| `apt upgrade` | Upgrades installed packages |
+| `apt install <package>` | Installs a package |
+| `apt remove <package>` | Removes a package |
+| `apt purge <package>` | Removes a package **and** its config files |
+| `apt autoremove` | Removes packages that are no longer needed |
+| `apt-cache search <term>` | Searches for a package |
+| `apt-cache show <package>` | Shows details about a package |
+
+---
+
+## 10. Networking
+
+| Command | What it does |
+|---|---|
+| `ip addr show` | Shows network interfaces and IP addresses (modern) |
+| `ifconfig` | Same idea, older tool |
+| `hostname -I` | Prints just your IP address |
+| `iwconfig` | Shows wireless interface info |
+
+- `eth0` is the **name of the network interface**. Your IP address is the number next to `inet` underneath it.
+- Changing an IP address needs `sudo` and does not survive a reboot:
+  `sudo ifconfig eth0 <ip> netmask 255.255.0.0 broadcast <broadcast-address>`
+
+---
+
+## Why this matters for a SOC analyst
+
+- **Logs live in `/var/log`.** `grep`, `head`, `tail` and `find` are how you search them quickly.
+- **`grep` + `>`** lets you filter logs and save the results as evidence.
+- **`ps aux | grep`** helps you spot suspicious running processes.
+- **`file`** shows what a file really is, whatever its name says. Attackers sometimes rename malicious files to look harmless.
