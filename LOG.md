@@ -15,3 +15,27 @@
 - grep can also be used similarly but it need the text from an actual file in order to add it to a new file such as grep "tryhackme" file.txt >> thm (this will add the lines containing the specific text included to a file called thm.
 - echo "tryhackme" > thm        → writes the text into a file
 - grep "tryhackme" file.txt > thm → searches file.txt, saves matching lines
+
+
+## Day 2
+**- What I did:**
+- TryHackMe's Linux Fundamentals Part 2 is premium, so I continued OverTheWire Bandit instead (Levels 6 to 9).
+  
+**- What I learned:**
+- `find` searches from the current directory unless you give a starting path, so `find /` searches the whole system. `2>/dev/null` hides the permission errors.
+- `find` can filter by owner, group and size (`-user`, `-group`, `-size`).
+- `grep "word" file` pulls one specific line out of a huge file.
+- `sort | uniq -u` prints lines that appear only once. `uniq` only compares neighbouring lines, so the input must be sorted first. 
+- In man pages, `[ ]` means optional and `|` inside it means "choose one", so you type the option without the brackets.
+- Learned the pipe operator | where the output of the first part of the command is transferred to the second part of the command. For example: sort /home/data.txt | uniq -u
+  
+**- What confused me:** 
+- why I got "permission denied" in another user's home directory (each level's files are private to that user), and why copying `[-u|--unique]` literally broke my command.
+- I had also a small confusion with the wording of group bandit6 and user bandit7 and got stuck in bandit7 path without user access.
+- A file's owner and group describe who can access it, not where it is stored. Use find / to search the whole system.
+
+
+## Day 3
+**- What I did:**
+**- What I learned:**
+**- What confused me:** 
