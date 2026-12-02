@@ -12,7 +12,7 @@ I hope to learn more and include everything I learned here.
 ## Progress
 
 - [x] TryHackMe: Linux Fundamentals Part 1
-- [ ] TryHackMe: Linux Fundamentals Part 2
+- [ ] Bandit level0 -level9
 - [ ] TryHackMe: Networking basics
 - [ ] Wazuh home lab
 - [ ] Attack and detect project
