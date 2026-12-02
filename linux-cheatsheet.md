@@ -101,6 +101,15 @@ To read a file in another directory, give its path: `cat /home/user/sample.txt`
 
 ## 5. Searching
 
+### sort and uniq : find unique lines
+```
+sort data.txt | uniq -u
+```
+- `sort` puts identical lines next to each other
+- `uniq -u` prints only the lines that appear **exactly once**
+- `uniq` only compares neighbouring lines, so always `sort` first
+- `uniq -c` counts how many times each line appears
+
 ### grep : search for text
 `grep` prints the lines that contain a pattern. It only filters; it doesn't change the file.
 
@@ -137,6 +146,19 @@ find . -type f -size 1033c ! -executable
 
 **`-size` units:** `c` bytes, `k` kilobytes, `M` megabytes, `G` gigabytes. Without a letter, `find` counts in 512-byte blocks, so `-size 1033` alone gives the wrong result.
 
+**Where to start the search**
+- `find /` searches the whole system
+- `find .` searches only the current folder
+- If you give no starting path, `find` uses the current folder, which is easy to forget
+
+**Filtering by owner and group**
+```
+find / -type f -user bandit7 -group bandit6 -size 33c 2>/dev/null
+```
+- `-user <name>` : files owned by that user
+- `-group <name>` : files belonging to that group
+- Add `2>/dev/null` at the end to hide the "Permission denied" noise
+
 ### Other locators
 - `locate <name>` : fast search of a file-name database (the database may be out of date until you run `sudo updatedb`)
 - `which <command>` : shows the exact path of a command
@@ -162,6 +184,7 @@ sed -i s/this/that/g sample.txt     # -i saves the changes to the file
 - `ls -l` shows permissions. An `x` in the permission string means the file is executable.
 - `file <name>` tells you whether a file is plain text or something else.
 
+- If you get "Permission denied", check `ls -l`. The owner and group columns show who is allowed in. Another user's home directory is usually private to that user.
 ---
 
 ## 8. Processes
@@ -206,6 +229,19 @@ ps aux | grep <name>
   `sudo ifconfig eth0 <ip> netmask 255.255.0.0 broadcast <broadcast-address>`
 
 ---
+
+## Reading man pages
+
+Usage lines in `man` use a special notation. You don't type the symbols themselves:
+
+| Symbol | Meaning | Example |
+|---|---|---|
+| `[ ]` | Optional | `uniq [OPTION] [FILE]` |
+| `a \| b` | Choose one | `[-u\|--unique]` means type `-u` or `--unique` |
+| `<name>` | Replace with your own value | `grep <pattern> <file>` |
+
+So `uniq [-u|--unique]` is typed as `uniq -u`, with no brackets.
+
 
 ## Why this matters for a SOC analyst
 
