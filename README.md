@@ -10,12 +10,11 @@ I hope to learn more and include everything I learned here.
 - [linux-cheatsheet.md](linux-cheatsheet.md): a Linux command cheat sheet built from my notes
 
 ## Progress
-
-- [x] TryHackMe: Linux Fundamentals Part 1
-- [ ] Bandit level0 -level9
-- [ ] TryHackMe: Networking basics
-- [ ] Wazuh home lab
-- [ ] Attack and detect project
+- TryHackMe: Linux Fundamentals Part 1 [Done]
+- Bandit level0 -level9
+- TryHackMe: Networking basics
+- Wazuh home lab
+- Attack and detect project
 
 ## Goal
 
