@@ -51,6 +51,12 @@ My personal reference of Linux commands, built while learning on TryHackMe and O
 - `-r` : copy directories and their contents
 - `-i` : ask before overwriting
 
+**Copying and renaming**
+- `cp data.txt /tmp/mydir/` : copy a file into a folder (the original stays)
+- `cp data.txt /tmp/mydir/copy.txt` : copy and give it a new name
+- `mv old.txt new.txt` : rename a file (`mv` "moves" it to the new name)
+- `mkdir /tmp/mydir` : make a working folder where you're allowed to write
+
 **`rm` options**
 - `rm -r folder` : remove a directory and everything inside it
 - `rm -rf folder` : same, but never asks. **There is no undo, so be careful.**
@@ -90,6 +96,7 @@ To read a file in another directory, give its path: `cat /home/user/sample.txt`
 | `&` | Runs a command in the background, so you get your terminal back | `sleep 60 &` |
 | `&&` | Runs the second command **only if the first one succeeds** | `mkdir test && cd test` |
 | `2>/dev/null` | Hides error messages (like "Permission denied") | `find / -name x 2>/dev/null` |
+| `<` | Feeds a file **into** a command (the opposite of `>`) | `tr 'a-z' 'A-Z' < data.txt` |
 
 **Remember:** `>` and `>>` send output to a **file**; `|` sends output to another **command**.
 
@@ -124,6 +131,15 @@ grep "failed" access.log > failed.txt   # save matches to a file
 ```
 
 `grep` can also read from a pipe: `ps aux | grep ssh` filters the process list.
+
+### strings : read text inside binary files
+```
+strings data.txt
+strings data.txt | grep '=='
+```
+- `strings` prints only the human-readable text from a file, skipping the binary junk
+- Pipe it into `grep` to find a specific pattern
+- Use a tighter pattern (like `==` instead of `=`) to cut the noise
 
 ### find : search for files and directories
 ```
@@ -230,6 +246,47 @@ ps aux | grep <name>
 
 ---
 
+## Encoding and Decoding
+
+**Base64**
+```
+base64 -d data.txt
+```
+- `-d` decodes Base64 text
+- Base64 is an **encoding, not encryption**: no key is needed to reverse it
+- Clues: a string of letters and numbers, often ending in `=` or `==`
+- SOC use: attackers hide commands in Base64, so analysts decode them
+
+**ROT13 (shift every letter by 13)**
+```
+echo "hello" | tr 'a-zA-Z' 'n-za-mN-ZA-M'
+```
+- Prints `uryyb`. Running it again returns `hello`.
+- The second list is the alphabet starting at `n` and wrapping round to `a-m`, then the same for uppercase
+- `tr` swaps each character in the first list for the character in the same position in the second list
+- Numbers and punctuation pass through unchanged
+
+## Compressed Files and Archives
+
+Unwrap one layer at a time and check the result with `file` each time.
+
+| `file` says | What to do |
+|---|---|
+| ASCII text (a hexdump) | `xxd -r hexdump.txt > output.bin` turns it back into binary |
+| gzip compressed data | rename to `.gz`, then `gzip -d name.gz` |
+| bzip2 compressed data | rename to `.bz2`, then `bzip2 -d name.bz2` |
+| POSIX tar archive | `tar -xf name` (the extension doesn't matter) |
+| ASCII text with readable content | you've reached the end |
+
+**Notes**
+- `gzip` and `bzip2` refuse to work unless the file ends in `.gz` or `.bz2`, so rename first with `mv`.
+- `gzip -d` and `bzip2 -d` just drop the extension from the name, so `new.gz` becomes `new`.
+- `tar -xf` creates new files with the names stored inside the archive. `x` means extract and `f` means "the file is next".
+- `tar -tf name` lists what's inside without extracting.
+- The loop: `file`, unwrap with the matching tool, then `file` again.
+- **SOC use:** malicious files are often hidden under several layers of encoding and compression, and this is how an analyst peels them apart.
+
+  
 ## Reading man pages
 
 Usage lines in `man` use a special notation. You don't type the symbols themselves:
