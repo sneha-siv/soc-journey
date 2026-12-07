@@ -37,5 +37,18 @@
 
 ## Day 3
 **- What I did:**
+- Continued OverTheWire Bandit: completed Levels 9 to 12 and reached Level 13.
+
 **- What I learned:**
-**- What confused me:** 
+- `strings <file>` prints only the readable text inside a binary file. Piping it into `grep` (`strings data.txt | grep '=='`) filters that text down. A tighter pattern means less junk.
+- Base64 is an encoding, not encryption. Anyone can reverse it with `base64 -d`, and the `=` at the end is padding. Attackers hide commands in Base64, so analysts decode them.
+- ROT13 shifts every letter 13 places. `tr 'a-zA-Z' 'n-za-mN-ZA-M'` does it, and running it twice gives back the original.
+- `<` feeds a file into a command (the opposite of `>`).
+- `cp` copies a file and `mv old new` renames it. I worked on a copy in a writable folder under `/tmp`, not on the original.
+- Layered files: `file` tells you what kind of file you have, then you unwrap it with the matching tool, then run `file` again, repeating until you reach plain text.
+- `gzip` and `bzip2` need the right extension (`.gz`, `.bz2`). `tar` doesn't care about extensions.
+
+**- What confused me:**
+- The ROT13 notation, `n-za-mN-ZA-M`. It's four ranges joined together, and `tr` swaps each letter in the first list for the one in the same position in the second list.
+- Level 12 felt endless because I was following commands without seeing the whole process. It clicked once I understood it as one loop: `file`, unwrap, `file`.
+- `gzip -d` removes the `.gz` from the name, so the result is not named after the original file.
