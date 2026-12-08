@@ -8,6 +8,7 @@ I hope to learn more and include everything I learned here.
 
 - [LOG.md](LOG.md): my daily learning log
 - [linux-cheatsheet.md](linux-cheatsheet.md): a Linux command cheat sheet built from my notes
+- [pentest-writeups/](pentest-writeups/): older write-ups on Evil-WinRM and Hashcat
 
 ## Progress
 - TryHackMe: Linux Fundamentals Part 1 [Done]
