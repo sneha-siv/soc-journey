@@ -266,6 +266,22 @@ echo "hello" | tr 'a-zA-Z' 'n-za-mN-ZA-M'
 - `tr` swaps each character in the first list for the character in the same position in the second list
 - Numbers and punctuation pass through unchanged
 
+
+## SSH with Keys: Gotchas
+
+- `openssl s_client`, when typed into interactively, treats a line starting with certain letters (`R`, `Q`, `k`, `K`, and a few others) as a **special command**, not data — so a password or input starting with one of these letters can get silently intercepted instead of sent
+- **Fix:** pipe the input instead of typing it directly:
+  ```
+  echo "mydata" | openssl s_client -connect host:port -quiet
+  ```
+- A pasted SSH private key can pick up hidden `\r` characters (carriage returns), breaking it even though it looks correct when printed
+- **Fix:** strip them before using the key:
+  ```
+  tr -d '\r' < keyfile > keyfile_clean
+  chmod 600 keyfile_clean
+  ```
+
+
 ## Compressed Files and Archives
 
 Unwrap one layer at a time and check the result with `file` each time.
@@ -286,7 +302,37 @@ Unwrap one layer at a time and check the result with `file` each time.
 - The loop: `file`, unwrap with the matching tool, then `file` again.
 - **SOC use:** malicious files are often hidden under several layers of encoding and compression, and this is how an analyst peels them apart.
 
-  
+
+## Comparing Files
+
+```
+diff -u file_old file_new
+```
+- `-u` gives unified format: `-` for removed lines, `+` for added lines
+- Useful for spotting exactly what changed between two versions of a file (configs, password lists, logs)
+
+
+## Running a Single Remote Command over SSH
+
+```
+ssh user@host 'command'
+```
+- Runs just that one command on the remote machine and returns its output, without opening a full interactive shell
+- Useful when a normal login isn't available or immediately exits, or when scripting repeated remote tasks
+
+
+## SUID Binaries and Privilege Escalation
+
+```
+ls -l
+-rwsr-x--- 1 owner group  size  date  program
+```
+- The `s` in place of `x` in the owner's permission bits (`rws` instead of `rwx`) marks a file as **SUID** (Set User ID)
+- A SUID binary runs with the **permissions of its owner**, not the person executing it
+- Example: a SUID program owned by `bandit20`, run by `bandit19`, executes as `bandit20` — so `whoami` inside it prints `bandit20`
+- **Security relevance:** a SUID program that lets you run arbitrary commands is a classic privilege-escalation risk; real SUID programs should only ever do one narrow, controlled task
+
+
 ## Reading man pages
 
 Usage lines in `man` use a special notation. You don't type the symbols themselves:
