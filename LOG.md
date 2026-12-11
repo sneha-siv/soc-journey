@@ -52,3 +52,22 @@
 - The ROT13 notation, `n-za-mN-ZA-M`. It's four ranges joined together, and `tr` swaps each letter in the first list for the one in the same position in the second list.
 - Level 12 felt endless because I was following commands without seeing the whole process. It clicked once I understood it as one loop: `file`, unwrap, `file`.
 - `gzip -d` removes the `.gz` from the name, so the result is not named after the original file.
+
+
+## Day 4
+**- What I did:**
+- Solved Bandit Levels 16 to 20.
+
+**- What I learned:**
+- Level 16→17: used `openssl s_client` to find the right port among several candidates in a range, by testing each with a dummy value and watching for a real server response instead of an echo.
+- `openssl s_client`, when run interactively, treats certain starting letters on a line (`R`, `Q`, `k`, `K`) as special session commands rather than data to send. My bandit16 password started with a lowercase `k`, so it kept getting intercepted as a `KEYUPDATE` command instead of reaching the server. Fixed by piping the password in instead of typing it: `echo "password" | openssl s_client -connect host:port -quiet`.
+- Level 16→17's answer was an SSH private key, not a password. Recognised it by its `-----BEGIN OPENSSH PRIVATE KEY-----` header.
+- Pasted SSH keys can pick up hidden `\r` (carriage return) characters, which breaks their format even though the text looks identical. Fixed with `tr -d '\r' < file > cleanfile`.
+- Level 17→18: `diff -u old new` compares two files and shows what changed, with `-` for removed lines and `+` for added lines.
+- Level 18→19: appending a command directly to an `ssh` call, e.g. `ssh user@host 'cat readme'`, runs just that one command remotely without opening a full interactive session. Needed here because a normal login immediately logged back out.
+- Level 19→20: the SUID bit (`s` instead of `x` in permissions, e.g. `rws`) means a binary runs with its **owner's** privileges, not the person running it. Used a SUID binary to read a file I otherwise couldn't access.
+
+**- What confused me:**
+- Why `openssl s_client` kept printing "KEYUPDATE" instead of sending my password; turned out it was treating the first letter of my password as a command.
+- Why the key file said "invalid format" even though it looked identical to the original when printed.
+- Had to look up the exact `ssh user@host 'command'` syntax and the SUID concept, since I hadn't seen them before.
