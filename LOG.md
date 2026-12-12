@@ -71,3 +71,20 @@
 - Why `openssl s_client` kept printing "KEYUPDATE" instead of sending my password; turned out it was treating the first letter of my password as a command.
 - Why the key file said "invalid format" even though it looked identical to the original when printed.
 - Had to look up the exact `ssh user@host 'command'` syntax and the SUID concept, since I hadn't seen them before.
+
+
+## Day 5
+**- What I did:**
+- Solved Bandit Levels 21, 22, and 23.
+
+**- What I learned:**
+- **Level 21:** Used `tmux` to run two terminal sessions at once inside a single SSH connection — one running `nc -l -p <port>` as a listener, the other running the SUID binary `suconnect <port>`. The binary connects to the listener, reads a password, verifies it, and sends back the next level's password if correct.
+- `nc -l -p <port>` can fail with "Address already in use" if another service already occupies that port — had to try a few ports before finding a free one.
+- Learned to double-check I was sending the *actual* password, not a leftover placeholder, when piping values into commands.
+- **Level 22:** Cron jobs are defined in files under `/etc/cron.d/`, and a single file can hold multiple schedule lines — `@reboot` (runs once at startup) and `* * * * *` (runs every minute, five fields: minute hour day month weekday). Checked all the lines in the file, not just the first one.
+- Found that the cron job's script copied a password into a file in `/tmp` with loose permissions (644), making it readable by any user on the system — a real security misconfiguration.
+- **Level 23:** A script run by cron executes as whatever user the cron job specifies, *not* as whoever happens to read or run the script manually. The script computed a filename based on `whoami`, so running it myself (as bandit22) only recreated my own password file. Had to manually calculate what the script would compute *for bandit23* (by substituting the username into the same `echo | md5sum` logic) without actually being bandit23, then wait for the cron job's own scheduled run to create that file, since I didn't have permission to create it myself.
+
+**- What confused me:**
+- Level 22: initially only noticed the `@reboot` line in the cron file and missed the second, more relevant line that ran every minute.
+- Level 23: tried running the script's own commands myself and got my own password back, before realising the script's logic depends on *who runs it*, not who's reading the script.
