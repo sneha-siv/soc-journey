@@ -333,6 +333,37 @@ ls -l
 - **Security relevance:** a SUID program that lets you run arbitrary commands is a classic privilege-escalation risk; real SUID programs should only ever do one narrow, controlled task
 
 
+## Cron Jobs
+
+Scheduled tasks are defined in files under `/etc/cron.d/` (and other cron locations). Each line has a schedule, a user to run as, and a command:
+
+```
+@reboot <user> <command>       # runs once, at system startup
+* * * * * <user> <command>     # runs every minute (five fields: minute hour day month weekday)
+```
+
+- A single file can contain multiple lines with different schedules — check all of them, not just the first.
+- The script runs **as the user specified in the cron line**, regardless of who reads or inspects the script file.
+- If a script's behaviour depends on `whoami` or similar, its output will differ depending on which user the cron job actually runs it as — to predict that output for another user, substitute their username into the same logic manually rather than running it under your own account.
+
+**Security relevance:** a cron job run as a privileged user that writes sensitive output (like a password) to a loosely-permissioned file (e.g. `644` in `/tmp`) can leak that data to any user on the system.
+
+
+## Running Two Things at Once (tmux)
+
+Some tasks need two terminal sessions active simultaneously (e.g. one program listening, another connecting to it) within a single SSH connection.
+
+```
+tmux                  # start a new tmux session
+Ctrl+b then %         # split the window vertically into two panes
+Ctrl+b then arrow key # move between panes
+```
+
+Each pane acts like its own terminal, so one can run a listener (`nc -l -p <port>`) while the other runs a second command that connects to it.
+
+**Related `nc` note:** `nc -l -p <port>` starts a listener on that port. "Address already in use" means another service already holds it — pick a different port number.
+
+
 ## Reading man pages
 
 Usage lines in `man` use a special notation. You don't type the symbols themselves:
