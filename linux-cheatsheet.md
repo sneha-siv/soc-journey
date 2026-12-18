@@ -348,7 +348,10 @@ Scheduled tasks are defined in files under `/etc/cron.d/` (and other cron locati
 
 **Security relevance:** a cron job run as a privileged user that writes sensitive output (like a password) to a loosely-permissioned file (e.g. `644` in `/tmp`) can leak that data to any user on the system.
 
+- Cron runs a script as the user in the config line, so the script's file and any folders it writes to must be accessible to that user
+- To get a script to run as another user, put it where that user's cron job looks, and make sure its permissions let that user read and run it
 
+  
 ## Running Two Things at Once (tmux)
 
 Some tasks need two terminal sessions active simultaneously (e.g. one program listening, another connecting to it) within a single SSH connection.
@@ -362,6 +365,50 @@ Ctrl+b then arrow key # move between panes
 Each pane acts like its own terminal, so one can run a listener (`nc -l -p <port>`) while the other runs a second command that connects to it.
 
 **Related `nc` note:** `nc -l -p <port>` starts a listener on that port. "Address already in use" means another service already holds it — pick a different port number.
+
+
+## Shell Scripts
+
+A shell script is a text file of commands, run with bash.
+
+```
+#!/bin/bash
+cat /etc/somefile > /tmp/output.txt
+```
+
+- The first line, `#!/bin/bash`, tells the system to run the file with bash
+- Make it executable before running: `chmod +x script.sh`
+- Run it by its path: `./script.sh`
+- Cron can run scripts on a schedule, under whatever user the cron line names
+
+
+## File Permissions with chmod
+
+`ls -l` shows permissions as a 10-character string, like `-rw-r--r--`:
+- First character: file type (`-` for file, `d` for directory)
+- Then three groups of three: owner, group, others
+- Each group is read (`r`), write (`w`), execute (`x`), or `-` for none
+
+`chmod` takes a three-digit number, one digit each for owner, group, and others. Each digit is a sum:
+
+| Digit | Meaning |
+|---|---|
+| 0 | none (`---`) |
+| 4 | read (`r--`) |
+| 5 | read and execute (`r-x`) |
+| 6 | read and write (`rw-`) |
+| 7 | read, write and execute (`rwx`) |
+
+Examples:
+```
+chmod 600 file.txt     # owner read/write only
+chmod 605 file.sh      # others can read and execute
+chmod 773 folder       # others can write and enter the folder
+```
+
+**Key point:** a user who doesn't own a file is "others" for that file, so the last digit is the one that matters for them.
+
+**Checking your work:** run `ls -l` after every `chmod` and read the last three letters.
 
 
 ## Reading man pages
