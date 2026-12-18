@@ -88,3 +88,23 @@
 **- What confused me:**
 - Level 22: initially only noticed the `@reboot` line in the cron file and missed the second, more relevant line that ran every minute.
 - Level 23: tried running the script's own commands myself and got my own password back, before realising the script's logic depends on *who runs it*, not who's reading the script.
+
+
+## Day 6
+**- What I did:**
+- Solved Bandit Level 23 by writing my own shell script, which cron ran as the next user.
+
+**- What I learned:**
+- A cron job runs its script as the user named in the cron line, not as the person who copied or edited it. The script then uses that user's permissions.
+- A shell script is a text file of commands. It starts with `#!/bin/bash`, and it needs execute permission before it can run.
+- `touch` creates an empty file, `mkdir` creates a folder, and `nano` edits a file.
+- `chmod` takes three digits for owner, group, and others. Each digit is a sum: read = 4, write = 2, execute = 1. For example, `605` gives the owner read and write, the group nothing, and others read and execute.
+- The last three letters in `ls -l` show what "others" can do. Cron usually runs as "others" relative to the file's owner, so that digit matters most.
+- `cp` keeps the permissions of the file it overwrites, so I had to set permissions again on the copy.
+- A file's owner is different from the user that runs it. Cron checked the owner of the file, then ran it as the user in its config line.
+
+**- What confused me:**
+- Which input file the script should read. I first tried the cron folder itself instead of the password file.
+- The output file almost overwrote my own script, because I pointed the output at the script's filename.
+- How to set permissions. I changed the owner's permissions instead of the others' permissions at first, so cron couldn't run the script or write output.
+- `nano` showed a warning about `.local` for the Bandit user. It didn't affect the file.
