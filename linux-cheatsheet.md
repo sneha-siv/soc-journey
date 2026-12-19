@@ -442,7 +442,7 @@ done
   ```
 
 
-  ## Restricted Shells and Escaping Them
+## Restricted Shells and Escaping Them
 
 - A user's login shell is the last field of their entry in `/etc/passwd`
 - Look at the program named there. If it's a script, read it to see what it runs
