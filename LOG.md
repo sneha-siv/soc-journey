@@ -108,3 +108,63 @@
 - The output file almost overwrote my own script, because I pointed the output at the script's filename.
 - How to set permissions. I changed the owner's permissions instead of the others' permissions at first, so cron couldn't run the script or write output.
 - `nano` showed a warning about `.local` for the Bandit user. It didn't affect the file.
+
+
+## Day 7
+**- What I did:**
+- Solved Bandit Level 24 → 25 (PIN brute-force over a local service) and Level 25 → 26 (escaping a restricted login shell). Started Level 26 → 27 (setuid binary `bandit27-do`), not solved yet.
+
+---
+
+**Level 24 → 25: PIN brute-force**
+
+**- What I learned:**
+- Found the open ports in a range with `nmap -p 31000-32000 localhost`. `-PS` is a host discovery flag, not a port range, so `-p` is the one to use.
+- Tested the service by hand first with `nc -N localhost <port>`, sending one guess and reading the reply. `-N` closes the connection after the server replies, so each guess gets a clean connection.
+- A `for` loop runs the same commands for each item in a list: `for x in <list>; do ... done`. `$(seq -w 0 9999)` generates the four-digit PIN list with leading zeros.
+- `grep -v` hides lines that match a pattern. `-e` lets you hide more than one, such as the repeated banner and the "Wrong" message, so the real reply stands out.
+- The success reply was different from the failure replies, so filtering out the failures revealed the answer.
+
+**- Commands I used:**
+```
+nmap -p 31000-32000 localhost                              # scan a port range
+echo "<password> 0000" | nc -N localhost <port>            # test one guess by hand
+seq -w 0 9999 | head -3                                    # check the PIN list
+for pin in 0 1 2; do echo "<password> $pin" | nc -N localhost <port>; done
+for pin in $(seq -w 0 9999); do echo "<password> $pin" | nc -N localhost <port>; done | grep -v -e Wrong -e "pincode checker"
+```
+
+**- What confused me:**
+- I didn't know `for` loops, and wasn't sure whether I needed `nc`, `tmux`, or both. Building the loop in small steps made it manageable.
+- I stopped the loop early because it looked endless. It was finite (10,000 guesses).
+
+---
+
+**Level 25 → 26: restricted login shell**
+
+**- What I learned:**
+- A user's login shell is the last field of their entry in `/etc/passwd`. For bandit26 it pointed to `/usr/bin/showtext`, a script, not a normal shell like `/bin/bash`.
+- The script ran `more` on a text file using `exec`, which replaces the script with `more`. When `more` exited, the session closed.
+- Shrinking the terminal window made `more` pause at `--More--`, which kept the session open.
+- `more` can run a shell command with `!`, but the output was redrawn over and hard to read. Pressing `v` opened the file in `vi`. Inside `vi`, `:set shell=/bin/bash` followed by `:shell` gave a normal shell.
+- SSH from inside the Bandit server to its own hostname is blocked as "localhost." To use a key found on the server, I copied it to my Mac with `scp` and connected from there.
+- Writing to `/tmp` and reading it back didn't work, because read access to `/tmp` is disabled for players.
+
+**- Commands I used:**
+```
+grep bandit26 /etc/passwd                                  # find the login shell
+cat /usr/bin/showtext                                      # read the script it runs
+more /usr/bin/showtext                                     # page through it safely
+scp -P 2220 bandit25@bandit.labs.overthewire.org:~/bandit26.sshkey .   # copy key to my Mac
+chmod 600 bandit26.sshkey                                  # lock down the key
+ssh -i bandit26.sshkey bandit26@bandit.labs.overthewire.org -p 2220
+v                                                          # inside more: open file in vi
+:set shell=/bin/bash                                       # inside vi (press Esc first)
+:shell                                                     # inside vi: open a shell
+ls
+cat /etc/bandit_pass/bandit26
+```
+
+**- What confused me:**
+- The `!` route kept failing because the output was drawn over before I could read it. I tried several approaches before finding `v`, then `vi`.
+- The SSH command failed twice: first because I left out `-i`, then because I ran it from inside the server.
