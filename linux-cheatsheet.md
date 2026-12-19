@@ -280,6 +280,7 @@ echo "hello" | tr 'a-zA-Z' 'n-za-mN-ZA-M'
   tr -d '\r' < keyfile > keyfile_clean
   chmod 600 keyfile_clean
   ```
+- SSH from inside the Bandit server to `bandit.labs.overthewire.org` is blocked as "localhost." Copy the key to your own machine first with `scp -P 2220 user@host:path .`, then run `ssh` from your machine
 
 
 ## Compressed Files and Archives
@@ -409,6 +410,47 @@ chmod 773 folder       # others can write and enter the folder
 **Key point:** a user who doesn't own a file is "others" for that file, so the last digit is the one that matters for them.
 
 **Checking your work:** run `ls -l` after every `chmod` and read the last three letters.
+
+
+## Port Scanning and Testing a Service
+
+```
+nmap -p 31000-32000 localhost     # scan a range of ports
+nc -N localhost <port>            # connect, send input, close after the reply
+```
+
+- `-p` sets which ports to scan. `-PS` is a different flag, a host discovery probe, and won't scan a port range.
+- `nc -N` closes the connection once the server has replied, so each attempt gets a fresh connection.
+- Test a service by hand with a single input before automating anything.
+- To send one line into a port without typing it, use `echo "text" | nc localhost <port>`.
+
+
+## for Loops
+
+```
+for item in <list>; do
+    <commands using $item>
+done
+```
+
+- The list can be written out (`0 1 2`) or produced by a command: `$(seq -w 0 9999)` gives four-digit numbers with leading zeros
+- `$item` holds the current value on each pass
+- Build a loop in stages: test one value by hand, then a few values in the loop, then the full list
+- Filter the output with `grep -v`, and use `-e` to hide more than one pattern:
+  ```
+  ... | grep -v -e Wrong -e "banner text"
+  ```
+
+
+  ## Restricted Shells and Escaping Them
+
+- A user's login shell is the last field of their entry in `/etc/passwd`
+- Look at the program named there. If it's a script, read it to see what it runs
+- A restricted shell may be a pager (`more`, `less`) or a script that exits after one task. The session closes when that program exits
+- Shrink the terminal window so a pager stops at `--More--` and stays open
+- Pagers can run commands or open an editor. From `more` or `less`, `!command` runs a shell command, and `v` opens the file in `vi`
+- Inside `vi`, press `Esc`, then `:set shell=/bin/bash` followed by `:shell` to open a normal shell
+- **Security relevance:** a restricted shell is only as strong as the programs it can reach. An editor or pager that can start a shell defeats the restriction
 
 
 ## Reading man pages
