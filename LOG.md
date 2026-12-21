@@ -168,3 +168,137 @@ cat /etc/bandit_pass/bandit26
 **- What confused me:**
 - The `!` route kept failing because the output was drawn over before I could read it. I tried several approaches before finding `v`, then `vi`.
 - The SSH command failed twice: first because I left out `-i`, then because I ran it from inside the server.
+
+
+## Day 8
+**- What I did:**
+- Completed OverTheWire Bandit: Levels 26 → 27 through 32 → 33, which finishes the game (Levels 0 to 33).
+
+---
+
+**Level 26 → 27: restricted shell, again**
+**- What I learned:**
+- The login as `bandit26` ran a pager, so I escaped to a normal shell through `vi` again (see the Level 25 → 26 notes). From there I used the setuid helper `bandit27-do` to read the next password.
+
+*Commands I used:*
+```
+ls
+cat text.txt
+./bandit27-do cat /etc/bandit_pass/bandit27
+```
+
+---
+
+**Level 27 → 28: cloning a git repo over SSH**
+**- What I learned:**
+- A git URL with a custom port puts the port between the hostname and the path: `ssh://user@host:port/path`. Putting `:2220` at the end made git look for a folder with that name.
+- Clone to my own machine, not the Bandit server. The password was in the latest `README`.
+
+*Commands I used:*
+```
+git --version
+git clone ssh://bandit27-git@bandit.labs.overthewire.org:2220/home/bandit27-git/repo
+cd /Users/<me>/Downloads/repo
+ls
+cat README
+```
+
+*Mistakes:*
+- `git clone ...repo:2220` cloned into a folder called `2220` and used port 22, which the server rejected.
+- `cd /repo` and `cd /Downloads/repo` failed because absolute paths start at the root of the disk, not the Downloads folder.
+
+---
+
+**Level 28 → 29: password removed from the latest commit**
+**- What I learned:**
+- The latest version of a file can be clean while older commits still hold the secret. `git log` lists the commits, and `git show <hash>` displays what each one changed.
+
+*Commands I used:*
+```
+git log
+git show <hash>
+```
+
+---
+
+**Level 29 → 30: a branch that isn't checked out**
+**- What I learned:**
+- `git log` only shows the branch you have checked out. `git log --all` shows commits on every branch.
+- `git branch -a` lists local and remote branches. `git tag` lists tags, and a tag can point to a commit with a name that doesn't look like a branch.
+- A commit on `origin/dev` held the password, even though `master` didn't.
+
+*Commands I used:*
+```
+git clone ssh://bandit29-git@bandit.labs.overthewire.org:2220/home/bandit29-git/repo
+git log --all --oneline
+git branch -a
+git tag
+git show <tag-name>
+git show <hash-of-origin-dev-commit>
+```
+
+*Mistakes:*
+- I cloned into `repo2`, but the server's folder is called `repo`. The name in the URL must match the server.
+- My first clone attempts were into folders that already existed on my Mac, which caused confusion.
+
+---
+
+**Level 30 → 31: a secret in a tag**
+**- What I learned:**
+- The README was empty, and the password was stored as a tag, not in the files or the commit messages. `git show <tag>` printed it directly.
+
+*Commands I used:*
+```
+git log
+git log --all --oneline
+git tag
+git show <tag-name>
+```
+
+---
+
+**Level 31 → 32: pushing a file that's in `.gitignore`**
+**- What I learned:**
+- `.gitignore` can list patterns like `*.txt` that git skips when adding files. `git add -f` forces git to add an ignored file.
+- Git needs a name and email on each commit. I set mine with `git config`, using a placeholder email.
+- The push to the server went through a check. The server printed the next password in the `remote:` lines, even though it rejected the push itself with `pre-receive hook declined`.
+
+*Commands I used:*
+```
+cat .gitignore
+touch key.txt
+cat > key.txt        # type the content, then Ctrl+C to exit
+git add key.txt      # refused, because .gitignore ignores *.txt
+git add -f key.txt
+git config user.name "<name>"
+git config user.email "<email>"
+git commit -m "Add key.txt"
+git push origin master
+```
+
+---
+
+**Level 32 → 33: the uppercase shell**
+**- What I learned:**
+- Level 32 gave an uppercase shell, which converts the commands I type to uppercase, so `ls` became `LS` and failed.
+- Typing `$0` started a new shell from the program name, and that shell didn't have the uppercase conversion. That escape gave me `whoami` as `bandit33` and a normal shell.
+
+*Commands I used:*
+```
+ls
+pwd
+whoami
+man bash      # to look up what $0 means
+$0
+cat /etc/bandit_pass/bandit33
+```
+
+---
+
+**Game complete: Bandit Levels 0 to 33 are done.**
+
+**- What confused me:**
+- Level 27 → 28: the port in the git URL. The port goes before the path, not at the end.
+- Level 29 → 30: which branch held the password. `git log --all` made it visible.
+- Level 31 → 32: why the push was rejected, even though the password was printed. The rejection was the server's check, not a failed password.
+- Level 32 → 33: why every command was rejected. The uppercase conversion only applied to the commands I typed.
