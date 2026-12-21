@@ -453,6 +453,74 @@ done
 - **Security relevance:** a restricted shell is only as strong as the programs it can reach. An editor or pager that can start a shell defeats the restriction
 
 
+## Git Basics and Remote Repositories
+
+### Cloning
+
+```
+git clone <url>                       # copy a repo from a remote into a new folder
+git clone <url> <foldername>          # copy it into a folder with a name you choose
+```
+
+**SSH URLs with a custom port:** the port goes between the hostname and the path, not at the end.
+```
+ssh://user@host:2220/path/to/repo     # correct
+ssh://user@host/path/to/repo:2220     # wrong, git reads :2220 as part of the path
+```
+
+### Checking the repo
+
+```
+git status                            # what's changed, staged, or untracked
+git log                               # commits on the branch you have checked out
+git log --all --oneline               # commits on every branch, one line each
+git branch                            # local branches
+git branch -a                         # local and remote branches
+git tag                               # list all tags
+git show <hash>                       # show one commit: message and changes
+git show <tag-name>                   # show the commit or object a tag points to
+git show <hash>:<file>                # show one file as it was at that commit
+```
+
+**Hidden history:** a secret removed from the latest version can still be in an older commit, another branch, or a tag. Check all of those, not only `master`.
+
+### Viewing and checking out other branches
+
+```
+git checkout <branch>                 # switch to a branch
+git checkout -b <new> origin/<branch> # create a local branch that tracks a remote one
+```
+
+### Ignoring files
+
+`.gitignore` lists patterns git should skip:
+```
+*.txt            # ignore every .txt file
+```
+
+```
+git add <file>        # refused if an ignore rule matches
+git add -f <file>     # force-add an ignored file
+```
+
+### Committing and pushing
+
+```
+git config user.name "<name>"         # set your name for commits
+git config user.email "<email>"       # set your email for commits
+git add <file>                        # stage a change
+git commit -m "message"               # save staged changes as a commit
+git push origin <branch>              # send commits to the remote branch
+```
+
+A push can be rejected by a server-side check. The reply still shows the server's output, which can include useful messages.
+
+### Common mistakes
+- Using a folder name that already exists on your machine, which can cause confusion
+- Typos in the command name, such as `congif`, which git rejects with a suggestion
+- Thinking the latest file is the whole story: check the history
+
+
 ## Reading man pages
 
 Usage lines in `man` use a special notation. You don't type the symbols themselves:
